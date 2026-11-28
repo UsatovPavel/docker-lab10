@@ -1,3 +1,24 @@
+# Домашняя работа
+
+Выполнил домашнюю работу
+Протестировал в Firefox
+Что показывает пользователю - определяет запрос GET без параметров.
+Впрочем в браузере это работать все еще не будет потому что Firefox запрашивает GET /flawico - иконку сайта  - и она направляется на другой Docker Container.
+В итоге 2 запроса GET без параметров идут на одну appку. (~11 секунда)
+
+А тюнить под конкретный браузер - это уже задача QA имхо.
+
+https://github.com/user-attachments/assets/d4e8441c-e6b8-4c0d-b96a-19310b132cf5
+
+## Serveless Containers - бонус
+
+Создал ветку с Serveless Containers - развернуты контейнеры в YC.
+Стоит 15 копеек в месяц за хранение. Вызовы в пределах квоты бесплатны.
+Потыкать можно через nginx ветки serverless-containers . Nginx с локалки выдает в контейнеры.
+App доступны по
+https://bba53qt7932fq45pbraf.containers.yandexcloud.net/
+https://bba37gk87toh5nmau3pl.containers.yandexcloud.net/
+
 <details>
 <summary>Подробный отчет</summary>
 
