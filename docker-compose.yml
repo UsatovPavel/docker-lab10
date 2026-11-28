@@ -34,7 +34,9 @@ services:
       # HTTPS_PORT=8443 is suitable for rootless Podman; Docker defaults to 443.
       - "127.0.0.1:${HTTPS_PORT:-443}:443"
     volumes:
-      - ./nginx/certs:/etc/nginx/certs:ro
+      # The renewed lab certificate uses the original key from the assignment.
+      - ./nginx/www.example.com.crt:/etc/nginx/certs/www.example.com.crt:ro
+      - ./nginx/www.example.com.key:/etc/nginx/certs/www.example.com.key:ro
     depends_on:
       # A started container is not necessarily ready to accept HTTP requests.
       app1:
