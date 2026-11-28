@@ -1,24 +1,87 @@
-## Практическая работа №10 "Docker Compose"
+# Практическая работа 10 — Docker Compose
 
-Данный репозиторий представляет собой docker-compose конфигурацию, которая включает три Docker-образа: два Python-приложения (сервера) и балансировщик нагрузки на основе nginx.
+Два приложения Flask возвращают `Hello World from app1!` и `Hello World from app2!`. nginx принимает HTTPS-запросы и распределяет их между приложениями по внутренней сети Compose. Ветка `docker-compose-final` содержит полностью локальное решение домашнего задания. Вариант с Yandex Serverless Containers находится в отдельной ветке `serverless-containers`.
 
-### Назначение системы:
+```text
+Браузер → HTTPS → nginx:443 → HTTP → app1:8080 / app2:8080
+```
 
-Балансировщик nginx выполняет терминацию SSL-соединений
+Перечень исходных ошибок, исправления и результаты проверок: [REPORT.md](REPORT.md).
 
-Перенаправляет зашифрованный трафик на внутренние веб-серверы
+## Запуск через Docker
 
-### Цель работы:
+Нужны Docker с Compose v2 и OpenSSL на компьютере. Все команды выполняются из корня репозитория.
 
-После перехода по адресу https://localhost и подтверждения самоподписанного сертификата, вы должны увидеть [страницу с приветствием](output.png). При многократном обновлении страницы контент должен поочередно возвращаться то от app1, то от app2, демонстрируя работу балансировщика нагрузки.
+```bash
+sh nginx/generate-cert.sh
+docker compose up --build -d
+docker compose ps
+```
 
-### Задача:
+Откройте **https://localhost/** и подтвердите доверие к учебному самоподписанному сертификату. При повторных запросах должны появляться ответы обоих приложений. Сертификат содержит SAN `localhost` и `127.0.0.1`; ключ генерируется локально, исключён из Git и подключён в контейнер только для чтения.
 
-В текущей конфигурации содержит большое количество ошибок (разного уровня сложности). Ваша задача - провести детальный анализ, выявить и исправить все проблемы в системе. Найденные проблемы и их исправления отразить в итоговом отчете и комментариях в коде конфигурации.
+Если порт 443 занят, задайте другой порт при запуске:
 
-#### Как сдавать работу (важно): 
-* Форк репозитория делать не нужно. Склонируйте свой репозиторий командой git clone и работайте в нём.
-* Pull Requests в этом задании не используются и отключены. Создавать PR не нужно — и не получится.
-* Проверка выполняется преподавателем напрямую в вашем репозитории (через веб-интерфейс или git clone), поэтому убедитесь, что все изменения закоммичены и отправлены (git push) до дедлайна.
-* Итоговый отчёт оформите в файле REPORT.md в корне репозитория, а также отразите исправления в комментариях к коду.
-* После выполнения задания пришлите ссылку на ваш репозиторий преподавателю в Telegram.
+```bash
+HTTPS_PORT=8443 docker compose up --build -d
+```
+
+Тогда адрес — **https://localhost:8443/**. Тот же `HTTPS_PORT` следует указывать в последующих командах Compose для этого проекта.
+
+## Запуск через rootless Podman
+
+Нужны Podman, провайдер Compose и OpenSSL. На Linux включите пользовательский API-сокет Podman. Образы собираются командами Podman из корня репозитория:
+
+```bash
+sh nginx/generate-cert.sh
+systemctl --user start podman.socket
+podman build -f app1/Dockerfile -t localhost/docker-lab10-app1:local .
+podman build -f app2/Dockerfile -t localhost/docker-lab10-app2:local .
+podman build -t localhost/docker-lab10-nginx:local nginx
+HTTPS_PORT=8443 podman compose -p docker-lab10 up -d --no-build --pull never
+HTTPS_PORT=8443 podman compose -p docker-lab10 ps
+```
+
+Откройте **https://localhost:8443/**. Высокий порт позволяет работать без изменения системных ограничений на привилегированные порты. Внутри контейнеров приложения слушают 8080, nginx — 443.
+
+## Проверка
+
+Для Docker на стандартном порту:
+
+```bash
+curl --cacert nginx/certs/localhost.crt https://localhost/
+docker compose exec nginx nginx -t
+docker compose logs --tail 20
+```
+
+Для Podman замените адрес на `https://localhost:8443/`, а команды Compose начинайте с `HTTPS_PORT=8443 podman compose -p docker-lab10`.
+
+Проверка 20 отдельных запросов для Podman:
+
+```bash
+for i in $(seq 1 20); do
+  curl --silent --show-error --cacert nginx/certs/localhost.crt https://localhost:8443/
+done
+```
+
+Запрос `/favicon.ico` обрабатывает сам nginx с ответом 204: он не меняет выбор приложения для главной страницы. Состояние round-robin разделяется между nginx workers через `zone`. При параллельных запросах или сбое одного приложения строгое чередование не является гарантией; проверяется доступность обоих приложений и распределение запросов.
+
+Регрессионный тест главной страницы обоих приложений:
+
+```bash
+uv run --no-project --python 3.12 --with Flask==3.1.3 --with Werkzeug==3.1.9 python -m unittest discover -s tests -v
+```
+
+## Остановка
+
+```bash
+docker compose down
+```
+
+Для приведённого варианта Podman:
+
+```bash
+HTTPS_PORT=8443 podman compose -p docker-lab10 down
+```
+
+Исходное задание: [cloudmentio-course/docker-lab10](https://github.com/cloudmentio-course/docker-lab10). Для сдачи нужны изменения в собственном репозитории, комментарии к исправлениям и `REPORT.md`; pull request не требуется.
