@@ -1,0 +1,13 @@
+services:
+  nginx:
+    image: docker.io/library/nginx:alpine
+    environment:
+      APP1_HOST: ${APP1_HOST:?Run python3 deploy/configure-nginx.py first}
+      APP2_HOST: ${APP2_HOST:?Run python3 deploy/configure-nginx.py first}
+    ports:
+      # Rootless Podman cannot publish host ports below 1024 on this machine.
+      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./deploy/nginx-serverless.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./deploy/generated/certs:/etc/nginx/certs:ro
+    restart: unless-stopped

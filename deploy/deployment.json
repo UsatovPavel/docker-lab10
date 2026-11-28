@@ -1,0 +1,23 @@
+{
+  "folder_id": "b1g0ok40ccecfra33mp0",
+  "registry_id": "crp1qjfb9u5gei5vta59",
+  "service_account_id": "ajeqqcbq2brs6lvga0v8",
+  "containers": {
+    "app1": {
+      "id": "bba53qt7932fq45pbraf",
+      "name": "docker-lab10-usatov-app1",
+      "revision_id": "bbaaa3uvl3sols3rek05",
+      "image": "cr.yandex/crp1qjfb9u5gei5vta59/app1:lab10-v1",
+      "image_id": "crpbc8bhjci4nqs772dv",
+      "url": "https://bba53qt7932fq45pbraf.containers.yandexcloud.net/"
+    },
+    "app2": {
+      "id": "bba37gk87toh5nmau3pl",
+      "name": "docker-lab10-usatov-app2",
+      "revision_id": "bbaqj2ln49vljnod6h5r",
+      "image": "cr.yandex/crp1qjfb9u5gei5vta59/app2:lab10-v1",
+      "image_id": "crp0cbqcprfrvcl500r6",
+      "url": "https://bba37gk87toh5nmau3pl.containers.yandexcloud.net/"
+    }
+  }
+}

@@ -1,0 +1,60 @@
+# Share round-robin state between nginx workers.
+upstream loadbalancer {
+    zone lab10_backend 64k;
+    server 127.0.0.1:8081;
+    server 127.0.0.1:8082;
+}
+
+server {
+    listen 443 ssl;
+    server_name localhost;
+    ssl_certificate /etc/nginx/certs/localhost.crt;
+    ssl_certificate_key /etc/nginx/certs/localhost.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    location / {
+        proxy_pass http://loadbalancer;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 30s;
+    }
+}
+
+# The cloud endpoints can share an IP. Dedicated loopback proxies keep each
+# request's Host and TLS SNI matched to the endpoint chosen by the balancer.
+server {
+    listen 127.0.0.1:8081;
+    server_name _;
+
+    location / {
+        proxy_pass https://${APP1_HOST};
+        proxy_set_header Host ${APP1_HOST};
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_ssl_server_name on;
+        proxy_ssl_name ${APP1_HOST};
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_ssl_verify_depth 5;
+        proxy_connect_timeout 10s;
+        proxy_read_timeout 30s;
+    }
+}
+
+server {
+    listen 127.0.0.1:8082;
+    server_name _;
+
+    location / {
+        proxy_pass https://${APP2_HOST};
+        proxy_set_header Host ${APP2_HOST};
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_ssl_server_name on;
+        proxy_ssl_name ${APP2_HOST};
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_ssl_verify_depth 5;
+        proxy_connect_timeout 10s;
+        proxy_read_timeout 30s;
+    }
+}

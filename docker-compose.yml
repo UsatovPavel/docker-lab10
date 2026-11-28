@@ -1,19 +1,37 @@
-version: '3'
 services:
   app1:
-    build: ./app1
+    build:
+      context: .
+      dockerfile: app1/Dockerfile
     volumes:
-      - ./storage:/storage:ro
+      - ./storage:/app/storage:ro
+    healthcheck:
+      # Keep arguments simple for both Docker and Podman's Docker API adapter.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
 
   app2:
-    build: ./app2
+    build:
+      context: .
+      dockerfile: app2/Dockerfile
     volumes:
-      - ./storage:/storage:ro
+      - ./storage:/app/storage:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
 
   nginx:
     build: ./nginx
     ports:
-    - "445:445"
+      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./deploy/generated/certs:/etc/nginx/certs:ro
     depends_on:
-      - app1
-      - app2
+      app1:
+        condition: service_healthy
+      app2:
+        condition: service_healthy
